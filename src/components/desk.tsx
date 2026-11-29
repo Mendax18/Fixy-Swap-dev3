@@ -15,7 +15,14 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Mark } from "@/components/mark";
 import { useDesk, type Receipt } from "@/lib/desk-store";
-import { explorerAddress, explorerTx, readDesk, sendSwap } from "@/lib/devnet-quote";
+import {
+  DEMO_TRANSFER_LAMPORTS,
+  explorerAddress,
+  explorerTx,
+  readDesk,
+  sendDemoProof,
+  sendSwap,
+} from "@/lib/devnet-quote";
 import {
   ADDRESSES,
   bpsOf,
@@ -29,7 +36,6 @@ import {
   parseAmount,
   PROPOSAL_ID,
   quote,
-  makeSig,
   RATIO_LABEL,
   RATIO_LINES,
   shortAddress,
@@ -83,10 +89,18 @@ export function Desk() {
   const [demoMode, setDemoMode] = useState(true);
   const [demoUmeta, setDemoUmeta] = useState(VIDEO_DEMO_UMETA_BALANCE);
   const run = useRef(0);
+  const resumeDemoReview = useRef(false);
 
   useEffect(() => {
     void useDesk.persist.rehydrate();
   }, []);
+
+  useEffect(() => {
+    if (live && resumeDemoReview.current) {
+      resumeDemoReview.current = false;
+      setDialog("review");
+    }
+  }, [live]);
 
   useEffect(() => {
     if (!publicKey || demoMode) {
@@ -148,6 +162,7 @@ export function Desk() {
 
   function closeDialog() {
     run.current += 1;
+    resumeDemoReview.current = false;
     setDialog(null);
     if (phase === "done") setAmount("");
     setPhase("review");
@@ -157,17 +172,30 @@ export function Desk() {
     const id = ++run.current;
     setTxError("");
     if (demoMode) {
+      if (!publicKey || !signTransaction) {
+        resumeDemoReview.current = true;
+        setDialog("wallet");
+        setTxError("Connect a Devnet wallet to sign the demo transaction.");
+        return;
+      }
       setPhase("signing");
-      await new Promise((resolve) => window.setTimeout(resolve, 900));
-      if (run.current !== id) return;
-      setPhase("confirming");
-      await new Promise((resolve) => window.setTimeout(resolve, 1100));
-      if (run.current !== id) return;
-      const demoReference = makeSig();
-      settle(q.deposit, q.net, demoReference);
-      setDemoUmeta((balance) => balance + q.net);
-      setSig(demoReference);
-      setPhase("done");
+      try {
+        const signature = await sendDemoProof({ connection, payer: publicKey, signTransaction });
+        if (run.current !== id) return;
+        setPhase("confirming");
+        const confirmation = await connection.confirmTransaction(signature, "confirmed");
+        if (confirmation.value.err) throw new Error("The demo transaction failed on Devnet.");
+        if (run.current !== id) return;
+        settle(q.deposit, q.net, signature);
+        setDemoUmeta((balance) => balance + q.net);
+        setSig(signature);
+        setPhase("done");
+      } catch (err) {
+        if (run.current !== id) return;
+        const message = err instanceof Error ? err.message : "The wallet rejected the transaction.";
+        setTxError(message.replace(/^Error:\s*/, "").slice(0, 180));
+        setPhase("review");
+      }
       return;
     }
     if (!publicKey || !signTransaction) {
@@ -247,7 +275,6 @@ export function Desk() {
             <button
               type="button"
               onClick={() => {
-                if (demoMode) setDemoMode(false);
                 setDialog("wallet");
               }}
               className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3 text-sm transition-transform duration-150 ease-out active:scale-[0.96]"
@@ -293,8 +320,8 @@ export function Desk() {
                     VIDEO DEMO · MOCK BALANCES
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-mute">
-                    Balances, history and migration progress are sample data. No wallet signature is
-                    requested and nothing is sent to Solana.
+                    Token balances and conversion history are simulated. Signing sends a 0.001 SOL
+                    self-transfer on Devnet; the wallet may charge a network fee.
                   </p>
                 </div>
               ) : null}
@@ -438,10 +465,6 @@ export function Desk() {
         }}
         onConfirm={() => {
           if (activeQuote) void confirm(activeQuote);
-        }}
-        onReject={() => {
-          run.current += 1;
-          setPhase("review");
         }}
         onDone={closeDialog}
       />
@@ -617,8 +640,8 @@ function RatioPanel({ bar, labeled, demo }: { bar: Quote; labeled: string; demo:
         <p className="mt-4 font-mono text-3xl text-gold tabular-nums sm:text-4xl">150 : 1</p>
         <p className="mt-1 text-sm text-mute">150 PDATA for 1 umeta · no fee in this demo.</p>
         <p className="mt-4 border-t border-line pt-3 text-sm leading-relaxed text-mute">
-          This is a video-demo rate only. Balances and swap confirmations are simulated locally;
-          nothing is signed or sent on-chain.
+          This conversion rate and token balance are simulated. Signing the demo sends a 0.001 SOL
+          self-transfer on Devnet; no tokens are swapped.
         </p>
         <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-panel-2" aria-hidden="true">
           <div className="h-full w-full rounded-full bg-gold" />
@@ -939,7 +962,8 @@ function WalletDialog({
                 {connected ? "Devnet wallet" : "Connect a wallet"}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-pretty text-mute">
-                Phantom or Solflare, set to Devnet. The swap burns PDATA on the deployed program.
+                Phantom or Solflare on Devnet. Demo mode only signs a 0.001 SOL self-transfer; token
+                conversion stays simulated.
               </Dialog.Description>
             </div>
             <Dialog.Close className="flex size-11 items-center justify-center rounded-full border border-line text-mute hover:text-paper">
@@ -1022,7 +1046,6 @@ function ReviewDialog({
   quote: q,
   onOpenChange,
   onConfirm,
-  onReject,
   onDone,
 }: {
   open: boolean;
@@ -1033,7 +1056,6 @@ function ReviewDialog({
   quote: Quote | null;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
-  onReject: () => void;
   onDone: () => void;
 }) {
   const busy = phase === "signing" || phase === "confirming";
@@ -1053,23 +1075,27 @@ function ReviewDialog({
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="text-lg font-medium">
-                {phase === "done" ? "Swap settled" : "Review swap"}
+                {phase === "done"
+                  ? demo
+                    ? "Demo transaction confirmed"
+                    : "Swap settled"
+                  : "Review swap"}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-mute">
                 {phase === "signing"
                   ? demo
-                    ? "Animating a simulated wallet signature. No wallet prompt will appear."
+                    ? `Approve a ${Number(DEMO_TRANSFER_LAMPORTS) / LAMPORTS_PER_SOL} SOL self-transfer in your Devnet wallet.`
                     : "Approve the swap in your wallet. Network must be Devnet."
                   : phase === "confirming"
                     ? demo
-                      ? "Simulating confirmation locally. No transaction is broadcast."
+                      ? "Waiting for the self-transfer to confirm on Devnet."
                       : "Waiting for the Devnet confirmation."
                     : phase === "done"
                       ? demo
-                        ? "Demo complete. No on-chain transaction was sent."
+                        ? "Devnet demo transaction confirmed. Token conversion was simulated."
                         : "PDATA was burned. umeta left the vault."
                       : demo
-                        ? "Preview the 150 PDATA : 1 umeta conversion. This is a local demo only."
+                        ? "The demo token conversion is simulated; signing below sends only a self-transfer on Devnet."
                         : "Burns PDATA and pays umeta from the vault. Rate 1:1."}
               </Dialog.Description>
             </div>
@@ -1105,7 +1131,13 @@ function ReviewDialog({
             })}
           </ol>
 
-          {demo && busy ? <DemoFlow phase={phase} /> : null}
+          {demo ? (
+            <p className="mt-4 rounded-xl border border-gold/30 bg-gold/5 px-3 py-2.5 text-xs leading-relaxed text-mute">
+              Transaction: {Number(DEMO_TRANSFER_LAMPORTS) / LAMPORTS_PER_SOL} SOL from your wallet
+              back to itself on Devnet. No SOL goes to another person; network fees may apply. The
+              displayed token swap is simulated.
+            </p>
+          ) : null}
 
           {q ? (
             <dl className="mt-4 space-y-2 rounded-2xl border border-line bg-ink p-4 text-sm">
@@ -1120,27 +1152,18 @@ function ReviewDialog({
           {error ? <p className="mt-3 text-sm text-pretty text-danger">{error}</p> : null}
 
           {phase === "done" && sig ? (
-            demo ? (
-              <div className="mt-3 min-w-0 rounded-xl border border-gold/40 bg-gold/5 px-3 py-2.5">
-                <span className="block text-xs text-gold">
-                  Demo reference · not a real transaction
-                </span>
-                <span className="mt-1 block truncate font-mono text-xs text-mute">{sig}</span>
-              </div>
-            ) : (
-              <a
-                href={explorerTx(sig)}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3 text-left"
-              >
-                <span className="min-w-0">
-                  <span className="block text-xs text-mute">Devnet signature</span>
-                  <span className="block truncate font-mono text-xs">{sig}</span>
-                </span>
-                <Copy className="size-4 shrink-0 text-gold" />
-              </a>
-            )
+            <a
+              href={explorerTx(sig)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs text-mute">Devnet transaction signature</span>
+                <span className="block truncate font-mono text-xs">{sig}</span>
+              </span>
+              <Copy className="size-4 shrink-0 text-gold" />
+            </a>
           ) : null}
 
           {phase === "review" ? (
@@ -1149,28 +1172,19 @@ function ReviewDialog({
               onClick={onConfirm}
               className="mt-4 h-12 w-full rounded-xl bg-gold font-medium text-ink transition-transform duration-150 ease-out hover:bg-gold-hot active:scale-[0.96]"
             >
-              {demo ? "Simulate demo swap" : "Confirm swap"}
+              {demo ? "Sign 0.001 SOL demo transaction" : "Confirm swap"}
             </button>
           ) : null}
           {phase === "signing" ? (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onReject}
-                className="h-12 rounded-xl border border-line text-sm transition-transform duration-150 ease-out active:scale-[0.96]"
-              >
-                Reject
-              </button>
-              <div className="flex h-12 items-center justify-center gap-2 rounded-xl bg-panel-2 text-sm text-mute">
-                <LoaderCircle className="size-4 animate-spin" />
-                {demo ? "Simulating signature" : "Signing"}
-              </div>
+            <div className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-panel-2 text-sm text-mute">
+              <LoaderCircle className="size-4 animate-spin" />
+              {demo ? "Waiting for wallet approval" : "Signing"}
             </div>
           ) : null}
           {phase === "confirming" ? (
             <div className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-panel-2 text-sm text-mute">
               <LoaderCircle className="size-4 animate-spin" />
-              {demo ? "Simulating confirmation" : "Confirming"}
+              Confirming on Devnet
             </div>
           ) : null}
           {phase === "done" ? (
@@ -1185,27 +1199,6 @@ function ReviewDialog({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-  );
-}
-
-function DemoFlow({ phase }: { phase: Phase }) {
-  const status =
-    phase === "signing" ? "Simulating signature…" : "Simulating on-chain confirmation…";
-  return (
-    <div
-      className="mt-4 rounded-2xl border border-line bg-ink px-4 py-3"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="flex items-center justify-center gap-3 font-mono text-xs">
-        <span className="rounded-full border border-line px-2.5 py-1.5 text-paper">PDATA</span>
-        <span className="demo-track" aria-hidden="true">
-          <span className="demo-packet" />
-        </span>
-        <span className="rounded-full border border-gold/50 px-2.5 py-1.5 text-gold">umeta</span>
-      </div>
-      <p className="mt-2 text-center text-xs text-mute">{status} · local preview only</p>
-    </div>
   );
 }
 

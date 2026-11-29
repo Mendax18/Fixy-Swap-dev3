@@ -148,7 +148,12 @@ function createAtaIx(payer: PublicKey, owner: PublicKey, mint: PublicKey, tokenP
   });
 }
 
-async function send(connection: Connection, payer: PublicKey, ixs: TransactionInstruction[], signTransaction: (tx: Transaction) => Promise<Transaction>) {
+async function send(
+  connection: Connection,
+  payer: PublicKey,
+  ixs: TransactionInstruction[],
+  signTransaction: (tx: Transaction) => Promise<Transaction>,
+) {
   const tx = new Transaction().add(...ixs);
   tx.feePayer = payer;
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
@@ -179,6 +184,22 @@ async function assertPoolConfiguration(connection: Connection) {
   ) {
     throw new Error("The Devnet pool configuration does not match the displayed 1:1 swap.");
   }
+}
+
+export const DEMO_TRANSFER_LAMPORTS = 1_000_000n;
+
+export async function sendDemoProof(input: {
+  connection: Connection;
+  payer: PublicKey;
+  signTransaction: (tx: Transaction) => Promise<Transaction>;
+}): Promise<TransactionSignature> {
+  if (SOLANA_CLUSTER !== "devnet") throw new Error("Demo transactions are Devnet-only.");
+  const instruction = SystemProgram.transfer({
+    fromPubkey: input.payer,
+    toPubkey: input.payer,
+    lamports: Number(DEMO_TRANSFER_LAMPORTS),
+  });
+  return send(input.connection, input.payer, [instruction], input.signTransaction);
 }
 
 export async function sendSwap(input: {
