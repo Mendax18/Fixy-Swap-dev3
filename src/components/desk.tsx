@@ -5,7 +5,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Mark } from "@/components/mark";
 import { useDesk, type Receipt } from "@/lib/desk-store";
-import { explorerAddress, explorerTx, mintTestTokens, MINT_AUTHORITY, readDesk, sendSwap } from "@/lib/devnet-quote";
+import { explorerAddress, explorerTx, readDesk, sendSwap } from "@/lib/devnet-quote";
 import {
   ADDRESSES,
   bpsOf,
@@ -60,7 +60,6 @@ export function Desk() {
   const [sig, setSig] = useState("");
   const [txError, setTxError] = useState("");
   const [chain, setChain] = useState<{ old: bigint; next: bigint; vault: bigint } | null>(null);
-  const [minting, setMinting] = useState(false);
   const [lane, setLane] = useState<Lane>("swap");
   const run = useRef(0);
 
@@ -98,28 +97,6 @@ export function Desk() {
       return;
     }
     setAmount(formatBaseRaw((spendable * num) / den));
-  }
-
-  async function mintTest() {
-    if (!publicKey || !signTransaction || minting) return;
-    setMinting(true);
-    setTxError("");
-    try {
-      const signature = await mintTestTokens({
-        connection,
-        payer: publicKey,
-        amount: 1_000_000_000n,
-        signTransaction,
-      });
-      await connection.confirmTransaction(signature, "confirmed");
-      setChain(await readDesk(connection, publicKey));
-      setAmount("1000");
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Mint failed.";
-      setTxError(message.replace(/^Error:\s*/, "").slice(0, 180));
-    } finally {
-      setMinting(false);
-    }
   }
 
   function onAmount(value: string) {
@@ -291,16 +268,6 @@ export function Desk() {
 
               <QuoteBlock quote={activeQuote} />
 
-              {live && publicKey?.equals(MINT_AUTHORITY) ? (
-                <button
-                  type="button"
-                  disabled={minting}
-                  onClick={() => void mintTest()}
-                  className="mt-3 h-11 w-full rounded-full border border-line text-sm text-mute transition-transform duration-150 ease-out hover:text-paper active:scale-[0.96] disabled:opacity-60"
-                >
-                  {minting ? "Minting 1,000 PDATA…" : "Mint 1,000 test PDATA"}
-                </button>
-              ) : null}
               {txError && dialog !== "review" ? <p className="mt-2 text-center text-xs text-danger">{txError}</p> : null}
 
               <button
