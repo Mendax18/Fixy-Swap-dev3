@@ -148,6 +148,7 @@ function authPopupPlugin(): Plugin {
 export default defineConfig(({ command, isPreview }) => ({
   server: {
     host: "0.0.0.0",
+    allowedHosts: ["sb-7b0elkro96n7.vercel.run"],
     port: 8080,
     strictPort: true,
   },
