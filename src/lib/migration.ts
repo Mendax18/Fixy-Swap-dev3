@@ -20,10 +20,16 @@ export const DEMO_FIX_BASE = 25_000_000_000n;
 
 export const DEMO_WALLET = "7wFixaP4nData9kQm4nR7sT2uVwXyZaBcDeFg";
 
+export const SOLANA_CLUSTER = import.meta.env.NEXT_PUBLIC_CLUSTER?.trim() || "devnet";
+
+if (SOLANA_CLUSTER !== "devnet") {
+  throw new Error("FixySwap currently supports Devnet only.");
+}
+
 export const ADDRESSES = {
-  program: "4DBeGjnDmfzKQR71fym4sidxAmRFtx9W4t318ZKALP3d",
-  legacyMint: "ELArgtmeiKHkdYLWqqnkhMaodW2vP4GiCSGGv9yxmxuS",
-  nextMint: "4LNqLyCgrCMxNzbiP7WkTLhocf6pdAQ8e82VbrMVU6Ea",
+  program: import.meta.env.NEXT_PUBLIC_PROGRAM_ID?.trim() || "4DBeGjnDmfzKQR71fym4sidxAmRFtx9W4t318ZKALP3d",
+  legacyMint: import.meta.env.NEXT_PUBLIC_OLD_MINT?.trim() || "ELArgtmeiKHkdYLWqqnkhMaodW2vP4GiCSGGv9yxmxuS",
+  nextMint: import.meta.env.NEXT_PUBLIC_NEW_MINT?.trim() || "4LNqLyCgrCMxNzbiP7WkTLhocf6pdAQ8e82VbrMVU6Ea",
   feeVault: "6HfmV7qSzCBpjf5ESE5kKKLS43pyyrCUUmk5no2goiNd",
 } as const;
 
