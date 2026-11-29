@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FixySwap · PandataLabs",
+      "hasCanvas": false,
+      "bodyTextLen": 2298,
+      "bodyTextHash": "9698aabbb543e1cf73f925b0b86d066aa605d7ce3e4888dec4e6628323fcef9b",
+      "bodyTextPrefix": "FixySwap by PandataLabs Solana · demo ledger Connect MIGRATION S",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FixySwap · PandataLabs",
+      "hasCanvas": false,
+      "bodyTextLen": 2274,
+      "bodyTextHash": "ca0459235d21e8324d33a8d159cac30691e89ab575ba8bc5a5459dcbd859a476",
+      "bodyTextPrefix": "FixySwap PandataLabs Connect MIGRATION SWAP Leave Token-2022. En",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

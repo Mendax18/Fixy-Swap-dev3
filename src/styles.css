@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink: #070605;
+  --color-panel: #14110f;
+  --color-panel-2: #1e1916;
+  --color-paper: #f6f1ea;
+  --color-mute: #a39890;
+  --color-gold: #ff5a00;
+  --color-gold-hot: #ff7a2a;
+  --color-line: #3a2c24;
+  --color-danger: #d4726a;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100%;
+    background: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .desk-rule {
+    height: 2px;
+    background: var(--color-gold);
+  }
+
+  .modal-panel {
+    width: min(100% - 1.5rem, 32rem);
+    max-height: calc(100dvh - 2rem);
+  }
+
+  .live-dot {
+    animation: pulse-dot 2.4s ease-in-out infinite;
+  }
+
+  .stage {
+    background:
+      radial-gradient(58% 42% at 50% 30%, color-mix(in srgb, var(--color-gold) 24%, transparent), transparent 70%),
+      radial-gradient(80% 26% at 50% 108%, color-mix(in srgb, var(--color-gold) 34%, transparent), transparent 72%),
+      var(--color-ink);
+  }
+
+  .orbit-ring {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    width: min(92%, 34rem);
+    height: 8.5rem;
+    border: 1.5px solid color-mix(in srgb, var(--color-gold) 75%, transparent);
+    border-radius: 50%;
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--color-gold) 55%, transparent),
+      inset 0 0 12px color-mix(in srgb, var(--color-gold) 25%, transparent);
+    transform: translate(-50%, -50%) rotate(-12deg);
+    animation: orbit-spin 28s linear infinite;
+  }
+
+  .coin {
+    position: absolute;
+    width: min(40vw, 11.5rem);
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 22px 28px rgb(0 0 0 / 0.55));
+  }
+
+  .coin-a {
+    top: 6%;
+    left: 8%;
+    animation: float-a 5.8s ease-in-out infinite;
+  }
+
+  .coin-b {
+    top: 18%;
+    right: 6%;
+    width: min(44vw, 13rem);
+    animation: float-b 7.1s ease-in-out infinite;
+  }
+
+  .plinth {
+    pointer-events: none;
+    position: absolute;
+    bottom: -1.25rem;
+    left: 50%;
+    height: 4.5rem;
+    width: min(108%, 34rem);
+    transform: translateX(-50%);
+    border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+    border-radius: 50%;
+    box-shadow: 0 0 42px color-mix(in srgb, var(--color-gold) 38%, transparent);
+  }
+}
+
+@media (max-width: 40rem) {
+  .coin {
+    width: 7.25rem;
+  }
+
+  .coin-a {
+    top: 8%;
+    left: 4%;
+  }
+
+  .coin-b {
+    top: 16%;
+    right: 2%;
+    width: 8rem;
+  }
+
+  .orbit-ring {
+    height: 5.5rem;
+    width: 86%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .animate-spin,
+  .coin-a,
+  .coin-b,
+  .orbit-ring {
+    animation: none;
+  }
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes float-a {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-18px) rotate(-2deg);
+  }
+}
+
+@keyframes float-b {
+  0%,
+  100% {
+    transform: translateY(8px) rotate(8deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(348deg);
+  }
+}

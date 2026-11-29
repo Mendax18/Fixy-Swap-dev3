@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FixySwap · PandataLabs",
+      "hasCanvas": false,
+      "bodyTextLen": 1970,
+      "bodyTextHash": "afd63cb7e02ef5213a1145789a9034df805b7ef189bd6e67b17f69f1c0ba9a8c",
+      "bodyTextPrefix": "FixySWAP PandataLabs Swap Pool Transfer Launchpad Connect FixySw",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FixySwap · PandataLabs",
+      "hasCanvas": false,
+      "bodyTextLen": 1958,
+      "bodyTextHash": "b2f50f0ed9c11b9be0ea596c11e218a04d21c2a54dae08b764072b7243b1c21f",
+      "bodyTextPrefix": "FixySWAP Connect Swap Pool Transfer Launchpad FixySwap by Pandat",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
