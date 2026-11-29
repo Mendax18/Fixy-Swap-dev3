@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeftRight, ArrowUpDown, Check, Copy, Droplets, LoaderCircle, Lock, Wallet, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  Check,
+  Copy,
+  Droplets,
+  LoaderCircle,
+  Lock,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Mark } from "@/components/mark";
@@ -19,6 +29,7 @@ import {
   parseAmount,
   PROPOSAL_ID,
   quote,
+  makeSig,
   RATIO_LABEL,
   RATIO_LINES,
   shortAddress,
@@ -31,6 +42,14 @@ import { cn } from "@/lib/utils";
 type DialogName = "wallet" | "review" | null;
 type Phase = "review" | "signing" | "confirming" | "done";
 type Lane = "swap" | "pool";
+
+const VIDEO_DEMO_RATIO = 150n;
+const VIDEO_DEMO_UMETA_BALANCE = 82_500_000_000n;
+
+function videoDemoQuote(deposit: bigint): Quote {
+  const net = deposit / VIDEO_DEMO_RATIO;
+  return { deposit, gross: net, fee: 0n, net, haircut: 0n };
+}
 
 const LANES: { id: Lane; label: string; icon: typeof ArrowLeftRight }[] = [
   { id: "swap", label: "Swap", icon: ArrowLeftRight },
@@ -61,6 +80,8 @@ export function Desk() {
   const [txError, setTxError] = useState("");
   const [chain, setChain] = useState<{ old: bigint; next: bigint; vault: bigint } | null>(null);
   const [lane, setLane] = useState<Lane>("swap");
+  const [demoMode, setDemoMode] = useState(true);
+  const [demoUmeta, setDemoUmeta] = useState(VIDEO_DEMO_UMETA_BALANCE);
   const run = useRef(0);
 
   useEffect(() => {
@@ -68,7 +89,7 @@ export function Desk() {
   }, []);
 
   useEffect(() => {
-    if (!publicKey) {
+    if (!publicKey || demoMode) {
       setChain(null);
       return;
     }
@@ -79,20 +100,27 @@ export function Desk() {
     return () => {
       gone = true;
     };
-  }, [connection, publicKey]);
+  }, [connection, demoMode, publicKey]);
 
   const demoBalance = BigInt(fixBase);
-  const spendable = live && chain ? chain.old : live ? 0n : demoBalance;
+  const spendable = demoMode ? demoBalance : live && chain ? chain.old : live ? 0n : demoBalance;
   const migrated = BigInt(migratedBase);
   const parsed = parseAmount(amount);
   const over = parsed !== null && parsed > spendable;
-  const activeQuote = parsed !== null && parsed > 0n && !over ? quote(parsed) : null;
-  const vaultShort = Boolean(live && chain && activeQuote && activeQuote.net > chain.vault);
-  const shape = quote(1_000_000n);
+  const activeQuote =
+    parsed !== null && parsed > 0n && !over
+      ? demoMode
+        ? videoDemoQuote(parsed)
+        : quote(parsed)
+      : null;
+  const vaultShort = Boolean(
+    !demoMode && live && chain && activeQuote && activeQuote.net > chain.vault,
+  );
+  const shape = demoMode ? videoDemoQuote(150n * 1_000_000n) : quote(1_000_000n);
   const barQuote = activeQuote ?? shape;
 
   function setFraction(num: bigint, den: bigint) {
-    if (!live) {
+    if (!demoMode && !live) {
       setDialog("wallet");
       return;
     }
@@ -107,7 +135,7 @@ export function Desk() {
   }
 
   function openReview() {
-    if (!live) {
+    if (!demoMode && !live) {
       setDialog("wallet");
       return;
     }
@@ -126,13 +154,27 @@ export function Desk() {
   }
 
   async function confirm(q: Quote) {
+    const id = ++run.current;
+    setTxError("");
+    if (demoMode) {
+      setPhase("signing");
+      await new Promise((resolve) => window.setTimeout(resolve, 900));
+      if (run.current !== id) return;
+      setPhase("confirming");
+      await new Promise((resolve) => window.setTimeout(resolve, 1100));
+      if (run.current !== id) return;
+      const demoReference = makeSig();
+      settle(q.deposit, q.net, demoReference);
+      setDemoUmeta((balance) => balance + q.net);
+      setSig(demoReference);
+      setPhase("done");
+      return;
+    }
     if (!publicKey || !signTransaction) {
       setTxError("Connect a Devnet wallet first.");
       setPhase("review");
       return;
     }
-    const id = ++run.current;
-    setTxError("");
     setPhase("signing");
     try {
       const signature = await sendSwap({
@@ -158,7 +200,13 @@ export function Desk() {
   }
 
   const migratedPct = bpsOf(migrated, ELIGIBLE_BASE);
-  const cta = vaultShort ? "Vault is short" : ctaLabel(live, parsed, over);
+  const cta = vaultShort ? "Vault is short" : ctaLabel(demoMode || live, parsed, over);
+
+  function resetDemoLedger() {
+    reset();
+    setDemoUmeta(VIDEO_DEMO_UMETA_BALANCE);
+    setAmount("");
+  }
 
   return (
     <div className="stage min-h-screen text-paper">
@@ -173,23 +221,47 @@ export function Desk() {
               <p className="mt-1 hidden text-xs text-mute sm:block">PandataLabs</p>
             </div>
           </div>
-          <nav className="hidden items-center gap-1 rounded-full border border-line bg-ink/80 p-1 md:flex" aria-label="Desk">
+          <nav
+            className="hidden items-center gap-1 rounded-full border border-line bg-ink/80 p-1 md:flex"
+            aria-label="Desk"
+          >
             {LANES.map((item) => (
               <LaneButton key={item.id} item={item} active={lane === item.id} onSelect={setLane} />
             ))}
           </nav>
-          <button
-            type="button"
-            onClick={() => setDialog("wallet")}
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3 text-sm transition-transform duration-150 ease-out active:scale-[0.96]"
-          >
-            <Wallet className="size-4 text-gold" />
-            {live && publicKey ? (
-              <span className="font-mono text-xs">{shortAddress(publicKey.toBase58())}</span>
-            ) : (
-              <span>Connect</span>
-            )}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={demoMode}
+              aria-label={demoMode ? "Disable video demo mode" : "Enable video demo mode"}
+              onClick={() => setDemoMode((enabled) => !enabled)}
+              className={cn(
+                "h-11 rounded-full border px-3 text-xs font-medium transition-colors",
+                demoMode
+                  ? "border-gold/70 bg-gold/10 text-gold"
+                  : "border-line bg-panel text-mute hover:text-paper",
+              )}
+            >
+              {demoMode ? "DEMO ON" : "DEMO OFF"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (demoMode) setDemoMode(false);
+                setDialog("wallet");
+              }}
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-panel px-3 text-sm transition-transform duration-150 ease-out active:scale-[0.96]"
+            >
+              <Wallet className="size-4 text-gold" />
+              {demoMode ? (
+                <span>Demo wallet</span>
+              ) : live && publicKey ? (
+                <span className="font-mono text-xs">{shortAddress(publicKey.toBase58())}</span>
+              ) : (
+                <span>Connect</span>
+              )}
+            </button>
+          </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-4 pb-3 md:hidden" aria-label="Desk">
           {LANES.map((item) => (
@@ -199,7 +271,9 @@ export function Desk() {
       </header>
 
       <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <h1 className="sr-only">FixySwap by PandataLabs. Migrate Token-2022 into the MetaDAO mint.</h1>
+        <h1 className="sr-only">
+          FixySwap by PandataLabs. Migrate Token-2022 into the MetaDAO mint.
+        </h1>
         {lane === "swap" ? (
           <div className="relative mx-auto max-w-xl">
             <FloatCoins />
@@ -210,6 +284,20 @@ export function Desk() {
                 openReview();
               }}
             >
+              {demoMode ? (
+                <div
+                  className="mb-3 rounded-xl border border-gold/40 bg-gold/5 px-3 py-2.5"
+                  role="note"
+                >
+                  <p className="text-xs font-semibold tracking-wide text-gold">
+                    VIDEO DEMO · MOCK BALANCES
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-mute">
+                    Balances, history and migration progress are sample data. No wallet signature is
+                    requested and nothing is sent to Solana.
+                  </p>
+                </div>
+              ) : null}
               <SwapRow
                 coin="/coins/fix-dark.png"
                 symbol={LEGACY.symbol}
@@ -217,7 +305,15 @@ export function Desk() {
                 onChange={onAmount}
                 placeholder="0.0"
                 over={over}
-                balance={live ? (chain ? formatBase(chain.old, 2, 2) : "…") : "—"}
+                balance={
+                  demoMode
+                    ? formatBase(spendable, 2, 2)
+                    : live
+                      ? chain
+                        ? formatBase(chain.old, 2, 2)
+                        : "…"
+                      : "—"
+                }
                 input
               />
               <div className="relative z-10 -my-3 flex justify-center">
@@ -242,14 +338,24 @@ export function Desk() {
                   </p>
                 </div>
                 <p className="mt-2 text-right font-mono text-xs text-mute tabular-nums">
-                  Balance: {live ? (chain ? formatBase(chain.next, 2, 2) : "…") : "—"}
+                  Balance:{" "}
+                  {demoMode
+                    ? formatBase(demoUmeta, 2, 2)
+                    : live
+                      ? chain
+                        ? formatBase(chain.next, 2, 2)
+                        : "…"
+                      : "—"}
                 </p>
               </div>
 
               <div className="mt-3 flex flex-wrap justify-end gap-1.5 px-1">
                 {FRACTIONS.map((f) => {
                   const selected =
-                    live && parsed !== null && parsed === (spendable * f.num) / f.den && parsed > 0n;
+                    (demoMode || live) &&
+                    parsed !== null &&
+                    parsed === (spendable * f.num) / f.den &&
+                    parsed > 0n;
                   return (
                     <button
                       key={f.id}
@@ -257,7 +363,9 @@ export function Desk() {
                       onClick={() => setFraction(f.num, f.den)}
                       className={cn(
                         "h-11 rounded-full border px-3 font-mono text-xs transition-transform duration-150 ease-out active:scale-[0.96]",
-                        selected ? "border-gold text-gold" : "border-line text-mute hover:text-paper",
+                        selected
+                          ? "border-gold text-gold"
+                          : "border-line text-mute hover:text-paper",
                       )}
                     >
                       {f.label}
@@ -266,19 +374,23 @@ export function Desk() {
                 })}
               </div>
 
-              <QuoteBlock quote={activeQuote} />
+              <QuoteBlock quote={activeQuote} demo={demoMode} />
 
-              {txError && dialog !== "review" ? <p className="mt-2 text-center text-xs text-danger">{txError}</p> : null}
+              {txError && dialog !== "review" ? (
+                <p className="mt-2 text-center text-xs text-danger">{txError}</p>
+              ) : null}
 
               <button
                 type="submit"
-                disabled={live && (!activeQuote || vaultShort)}
+                disabled={(demoMode || live) && (!activeQuote || vaultShort)}
                 className="mt-4 h-14 w-full rounded-full bg-gold text-lg font-medium text-ink shadow-[0_8px_32px_color-mix(in_srgb,var(--color-gold)_45%,transparent)] transition-transform duration-150 ease-out hover:bg-gold-hot active:scale-[0.96] disabled:cursor-not-allowed disabled:bg-panel-2 disabled:text-mute disabled:shadow-none disabled:active:scale-100"
               >
                 {cta === "Review swap" ? "Swap" : cta}
               </button>
               <p className="mt-3 text-center text-xs text-pretty text-mute">
-                1 {LEGACY.symbol} burns for {RATIO_LABEL} {NEXT.symbol} from the devnet vault.
+                {demoMode
+                  ? `Demo rate: ${VIDEO_DEMO_RATIO} ${LEGACY.symbol} for 1 ${NEXT.symbol}. No tokens move on-chain.`
+                  : `1 ${LEGACY.symbol} burns for ${RATIO_LABEL} ${NEXT.symbol} from the devnet vault.`}
               </p>
             </form>
             <div className="plinth" aria-hidden="true" />
@@ -288,18 +400,22 @@ export function Desk() {
         )}
 
         <div className="mx-auto mt-12 grid max-w-5xl items-start gap-4 md:grid-cols-2">
-          <RatioPanel bar={barQuote} labeled={activeQuote ? "This deposit" : "Per 1 PDATA"} />
-          <WindowPanel migrated={migrated} pct={migratedPct} />
+          <RatioPanel
+            bar={barQuote}
+            labeled={activeQuote ? "This deposit" : "Per 1 PDATA"}
+            demo={demoMode}
+          />
+          <WindowPanel migrated={migrated} pct={migratedPct} demo={demoMode} />
         </div>
 
         <div className="mx-auto mt-4 min-w-0 max-w-5xl">
-          <Activity history={history} />
+          <Activity history={history} demo={demoMode} />
         </div>
 
         <div className="mx-auto min-w-0 max-w-5xl">
           <SettlePath />
           <Spec />
-          <Contracts onReset={reset} />
+          <Contracts onReset={resetDemoLedger} />
         </div>
       </main>
 
@@ -312,6 +428,7 @@ export function Desk() {
 
       <ReviewDialog
         open={dialog === "review"}
+        demo={demoMode}
         phase={phase}
         sig={sig}
         error={txError}
@@ -415,7 +532,12 @@ function SwapRow({
           )}
         />
       </div>
-      <p className={cn("mt-2 text-right font-mono text-xs tabular-nums", over ? "text-danger" : "text-mute")}>
+      <p
+        className={cn(
+          "mt-2 text-right font-mono text-xs tabular-nums",
+          over ? "text-danger" : "text-mute",
+        )}
+      >
         Balance: {balance}
       </p>
     </div>
@@ -442,33 +564,69 @@ function LaneNote({ lane, onSwap }: { lane: Lane; onSwap: () => void }) {
   );
 }
 
-function QuoteBlock({ quote: q }: { quote: Quote | null }) {
+function QuoteBlock({ quote: q, demo }: { quote: Quote | null; demo: boolean }) {
   if (!q) {
     return (
       <p className="mt-3 text-center text-xs text-pretty text-mute">
-        Pool rate on Devnet. No fee.
+        {demo ? "Mock conversion only; no blockchain transaction." : "Pool rate on Devnet. No fee."}
       </p>
     );
   }
-  const rows = [
-    { label: "At 1:1 you would receive", value: `${formatBase(q.deposit)} ${NEXT.symbol}` },
-    { label: "Ratio adjustment", value: `−${formatBase(q.haircut)}` },
-    { label: `Migration fee (${Number(FEE_BPS) / 100}%)`, value: `−${formatBase(q.fee)}` },
-    { label: "You receive", value: `${formatBase(q.net)} ${NEXT.symbol}`, strong: true },
-  ];
+  const rows = demo
+    ? [
+        { label: "Demo conversion rate", value: `150 ${LEGACY.symbol} = 1 ${NEXT.symbol}` },
+        { label: "Estimated output", value: `${formatBase(q.net)} ${NEXT.symbol}`, strong: true },
+      ]
+    : [
+        { label: "At 1:1 you would receive", value: `${formatBase(q.deposit)} ${NEXT.symbol}` },
+        { label: "Ratio adjustment", value: `−${formatBase(q.haircut)}` },
+        { label: `Migration fee (${Number(FEE_BPS) / 100}%)`, value: `−${formatBase(q.fee)}` },
+        { label: "You receive", value: `${formatBase(q.net)} ${NEXT.symbol}`, strong: true },
+      ];
   return (
     <dl className="mt-4 space-y-2">
       {rows.map((row) => (
         <div key={row.label} className="flex items-baseline justify-between gap-3 text-sm">
-          <dt className={cn("min-w-0 text-pretty", row.strong ? "text-paper" : "text-mute")}>{row.label}</dt>
-          <dd className={cn("shrink-0 font-mono tabular-nums", row.strong ? "text-gold" : "text-paper")}>{row.value}</dd>
+          <dt className={cn("min-w-0 text-pretty", row.strong ? "text-paper" : "text-mute")}>
+            {row.label}
+          </dt>
+          <dd
+            className={cn(
+              "shrink-0 font-mono tabular-nums",
+              row.strong ? "text-gold" : "text-paper",
+            )}
+          >
+            {row.value}
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function RatioPanel({ bar, labeled }: { bar: Quote; labeled: string }) {
+function RatioPanel({ bar, labeled, demo }: { bar: Quote; labeled: string; demo: boolean }) {
+  if (demo) {
+    return (
+      <section className="rounded-card border border-line bg-panel p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-medium">Demo conversion rate</h2>
+          <span className="rounded-full border border-gold/50 px-2 py-1 font-mono text-xs text-gold">
+            SIMULATED
+          </span>
+        </div>
+        <p className="mt-4 font-mono text-3xl text-gold tabular-nums sm:text-4xl">150 : 1</p>
+        <p className="mt-1 text-sm text-mute">150 PDATA for 1 umeta · no fee in this demo.</p>
+        <p className="mt-4 border-t border-line pt-3 text-sm leading-relaxed text-mute">
+          This is a video-demo rate only. Balances and swap confirmations are simulated locally;
+          nothing is signed or sent on-chain.
+        </p>
+        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-panel-2" aria-hidden="true">
+          <div className="h-full w-full rounded-full bg-gold" />
+        </div>
+        <p className="mt-2 text-xs text-mute">{labeled}</p>
+      </section>
+    );
+  }
   const net = bpsOf(bar.net, bar.deposit);
   const hair = bpsOf(bar.haircut, bar.deposit);
   const fee = Math.max(0, 100 - net - hair);
@@ -477,8 +635,7 @@ function RatioPanel({ bar, labeled }: { bar: Quote; labeled: string }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium">Adjusted ratio</h2>
         <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-1 font-mono text-xs text-mute">
-          <Lock className="size-3 text-gold" />
-          #{PROPOSAL_ID}
+          <Lock className="size-3 text-gold" />#{PROPOSAL_ID}
         </span>
       </div>
       <p className="mt-3 font-mono text-3xl text-gold tabular-nums sm:text-4xl">{RATIO_LABEL}</p>
@@ -487,9 +644,17 @@ function RatioPanel({ bar, labeled }: { bar: Quote; labeled: string }) {
       </p>
       <dl className="mt-4 border-t border-line">
         {RATIO_LINES.map((line) => (
-          <div key={line.label} className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0">
+          <div
+            key={line.label}
+            className="flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0"
+          >
             <dt className="text-sm text-mute">{line.label}</dt>
-            <dd className={cn("font-mono text-sm tabular-nums", line.sign === "=" ? "text-gold" : "text-paper")}>
+            <dd
+              className={cn(
+                "font-mono text-sm tabular-nums",
+                line.sign === "=" ? "text-gold" : "text-paper",
+              )}
+            >
               {line.sign} {line.value}
             </dd>
           </div>
@@ -513,14 +678,14 @@ function RatioPanel({ bar, labeled }: { bar: Quote; labeled: string }) {
         </li>
       </ul>
       <p className="mt-4 text-sm text-pretty text-mute">
-        Team, the old fee vault, and unclaimed allocations do not migrate, so the MetaDAO mint is smaller than
-        legacy supply. The decision market cleared a further discount. Both are locked.
+        Team, the old fee vault, and unclaimed allocations do not migrate, so the MetaDAO mint is
+        smaller than legacy supply. The decision market cleared a further discount. Both are locked.
       </p>
     </section>
   );
 }
 
-function WindowPanel({ migrated, pct }: { migrated: bigint; pct: number }) {
+function WindowPanel({ migrated, pct, demo }: { migrated: bigint; pct: number; demo: boolean }) {
   const [closes, setCloses] = useState(WINDOW_CLOSE_LABEL);
   useEffect(() => {
     const close = Date.parse(WINDOW_CLOSE_ISO);
@@ -542,14 +707,24 @@ function WindowPanel({ migrated, pct }: { migrated: bigint; pct: number }) {
 
   return (
     <section className="rounded-card border border-line bg-panel p-4 sm:p-5">
-      <h2 className="text-sm font-medium">Migration window</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium">Migration window</h2>
+        {demo ? (
+          <span className="rounded-full border border-gold/50 px-2 py-1 text-xs text-gold">
+            DEMO DATA
+          </span>
+        ) : null}
+      </div>
       <p className="mt-3 font-mono text-2xl tabular-nums">{closes}</p>
-      <p className="mt-1 text-xs text-mute">Closes {WINDOW_CLOSE_LABEL}. Mint authority is renounced after.</p>
+      <p className="mt-1 text-xs text-mute">
+        Closes {WINDOW_CLOSE_LABEL}. Mint authority is renounced after.
+      </p>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-panel-2">
         <div className="h-full bg-gold" style={{ width: `${Math.min(100, pct)}%` }} />
       </div>
       <p className="mt-2 font-mono text-xs text-mute tabular-nums">
-        {formatBase(migrated, 0, 2)} / {formatBase(ELIGIBLE_BASE, 0, 0)} {LEGACY.symbol} · {pct.toFixed(2)}%
+        {formatBase(migrated, 0, 2)} / {formatBase(ELIGIBLE_BASE, 0, 0)} {LEGACY.symbol} ·{" "}
+        {pct.toFixed(2)}%
       </p>
       <ul className="mt-4 space-y-2 border-t border-line pt-3 text-sm text-mute">
         <li>Transfer fee (0.50%) is not repaid.</li>
@@ -560,25 +735,41 @@ function WindowPanel({ migrated, pct }: { migrated: bigint; pct: number }) {
   );
 }
 
-function Activity({ history }: { history: Receipt[] }) {
+function Activity({ history, demo }: { history: Receipt[]; demo: boolean }) {
   return (
     <section className="rounded-card border border-line bg-panel p-4 sm:p-5">
-      <h2 className="text-sm font-medium">Recent swaps</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium">Recent swaps</h2>
+        {demo ? (
+          <span className="rounded-full border border-gold/50 px-2 py-1 text-xs text-gold">
+            SAMPLE HISTORY
+          </span>
+        ) : null}
+      </div>
       <ul className="mt-3 divide-y divide-line">
         {history.slice(0, 5).map((tx) => (
-          <li key={tx.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+          <li
+            key={tx.id}
+            className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
+          >
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-sm">
                 <span className="font-mono text-xs text-mute">{tx.who}</span>
                 {tx.you ? (
-                  <span className="rounded-full border border-gold/50 px-1.5 py-0.5 text-xs text-gold">You</span>
+                  <span className="rounded-full border border-gold/50 px-1.5 py-0.5 text-xs text-gold">
+                    You
+                  </span>
                 ) : null}
               </p>
               <p className="mt-1 text-xs text-mute">{formatWhen(tx.at)}</p>
             </div>
             <p className="text-right font-mono text-xs tabular-nums">
-              <span className="block text-mute">−{formatBase(BigInt(tx.depositBase), 2, 2)} {LEGACY.symbol}</span>
-              <span className="mt-1 block text-gold">+{formatBase(BigInt(tx.receiveBase))} {NEXT.symbol}</span>
+              <span className="block text-mute">
+                −{formatBase(BigInt(tx.depositBase), 2, 2)} {LEGACY.symbol}
+              </span>
+              <span className="mt-1 block text-gold">
+                +{formatBase(BigInt(tx.receiveBase))} {NEXT.symbol}
+              </span>
             </p>
           </li>
         ))}
@@ -638,7 +829,10 @@ function Spec() {
         <span className="font-mono text-gold">{NEXT.symbol}</span>
       </div>
       {rows.map((row) => (
-        <div key={row[0]} className="grid grid-cols-3 gap-2 border-b border-line px-3 py-3 text-xs last:border-b-0 sm:px-4 sm:text-sm">
+        <div
+          key={row[0]}
+          className="grid grid-cols-3 gap-2 border-b border-line px-3 py-3 text-xs last:border-b-0 sm:px-4 sm:text-sm"
+        >
           <span className="min-w-0 text-pretty text-mute">{row[0]}</span>
           <span className="min-w-0 text-pretty">{row[1]}</span>
           <span className="min-w-0 text-pretty">{row[2]}</span>
@@ -660,8 +854,8 @@ function Contracts({ onReset }: { onReset: () => void }) {
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-xs text-pretty text-mute">
-          FixySwap by PandataLabs. Hackathon build — unaudited. Wallet traffic is Devnet only. Do not send
-          mainnet tokens to these addresses.
+          FixySwap by PandataLabs. Hackathon build — unaudited. Wallet traffic is Devnet only. Do
+          not send mainnet tokens to these addresses.
         </p>
         <button
           type="button"
@@ -697,8 +891,15 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { publicKey, connected, wallets, wallet, select, connect, disconnect, connecting } = useWallet();
+function WalletDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { publicKey, connected, wallets, wallet, select, connect, disconnect, connecting } =
+    useWallet();
   const { connection } = useConnection();
   const [sol, setSol] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -814,6 +1015,7 @@ function WalletDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
 
 function ReviewDialog({
   open,
+  demo,
   phase,
   sig,
   error,
@@ -824,6 +1026,7 @@ function ReviewDialog({
   onDone,
 }: {
   open: boolean;
+  demo: boolean;
   phase: Phase;
   sig: string;
   error: string;
@@ -854,12 +1057,20 @@ function ReviewDialog({
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-sm text-mute">
                 {phase === "signing"
-                  ? "Approve the swap in your wallet. Network must be Devnet."
+                  ? demo
+                    ? "Animating a simulated wallet signature. No wallet prompt will appear."
+                    : "Approve the swap in your wallet. Network must be Devnet."
                   : phase === "confirming"
-                    ? "Waiting for the Devnet confirmation."
+                    ? demo
+                      ? "Simulating confirmation locally. No transaction is broadcast."
+                      : "Waiting for the Devnet confirmation."
                     : phase === "done"
-                      ? "PDATA was burned. umeta left the vault."
-                      : "Burns PDATA and pays umeta from the vault. Rate 1:1."}
+                      ? demo
+                        ? "Demo complete. No on-chain transaction was sent."
+                        : "PDATA was burned. umeta left the vault."
+                      : demo
+                        ? "Preview the 150 PDATA : 1 umeta conversion. This is a local demo only."
+                        : "Burns PDATA and pays umeta from the vault. Rate 1:1."}
               </Dialog.Description>
             </div>
             {busy ? null : (
@@ -894,10 +1105,12 @@ function ReviewDialog({
             })}
           </ol>
 
+          {demo && busy ? <DemoFlow phase={phase} /> : null}
+
           {q ? (
             <dl className="mt-4 space-y-2 rounded-2xl border border-line bg-ink p-4 text-sm">
               <Row k={`Pay ${LEGACY.symbol}`} v={formatBase(q.deposit, 2, 6)} />
-              <Row k="Locked ratio" v={RATIO_LABEL} />
+              <Row k="Rate" v={demo ? `150 ${LEGACY.symbol} : 1 ${NEXT.symbol}` : RATIO_LABEL} />
               <Row k="Gross mint" v={formatBase(q.gross)} />
               <Row k="Fee" v={`−${formatBase(q.fee)}`} />
               <Row k={`Receive ${NEXT.symbol}`} v={formatBase(q.net)} gold />
@@ -907,18 +1120,27 @@ function ReviewDialog({
           {error ? <p className="mt-3 text-sm text-pretty text-danger">{error}</p> : null}
 
           {phase === "done" && sig ? (
-            <a
-              href={explorerTx(sig)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3 text-left"
-            >
-              <span className="min-w-0">
-                <span className="block text-xs text-mute">Devnet signature</span>
-                <span className="block truncate font-mono text-xs">{sig}</span>
-              </span>
-              <Copy className="size-4 shrink-0 text-gold" />
-            </a>
+            demo ? (
+              <div className="mt-3 min-w-0 rounded-xl border border-gold/40 bg-gold/5 px-3 py-2.5">
+                <span className="block text-xs text-gold">
+                  Demo reference · not a real transaction
+                </span>
+                <span className="mt-1 block truncate font-mono text-xs text-mute">{sig}</span>
+              </div>
+            ) : (
+              <a
+                href={explorerTx(sig)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-3 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block text-xs text-mute">Devnet signature</span>
+                  <span className="block truncate font-mono text-xs">{sig}</span>
+                </span>
+                <Copy className="size-4 shrink-0 text-gold" />
+              </a>
+            )
           ) : null}
 
           {phase === "review" ? (
@@ -927,7 +1149,7 @@ function ReviewDialog({
               onClick={onConfirm}
               className="mt-4 h-12 w-full rounded-xl bg-gold font-medium text-ink transition-transform duration-150 ease-out hover:bg-gold-hot active:scale-[0.96]"
             >
-              Confirm swap
+              {demo ? "Simulate demo swap" : "Confirm swap"}
             </button>
           ) : null}
           {phase === "signing" ? (
@@ -941,14 +1163,14 @@ function ReviewDialog({
               </button>
               <div className="flex h-12 items-center justify-center gap-2 rounded-xl bg-panel-2 text-sm text-mute">
                 <LoaderCircle className="size-4 animate-spin" />
-                Signing
+                {demo ? "Simulating signature" : "Signing"}
               </div>
             </div>
           ) : null}
           {phase === "confirming" ? (
             <div className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-panel-2 text-sm text-mute">
               <LoaderCircle className="size-4 animate-spin" />
-              Confirming
+              {demo ? "Simulating confirmation" : "Confirming"}
             </div>
           ) : null}
           {phase === "done" ? (
@@ -963,6 +1185,27 @@ function ReviewDialog({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+function DemoFlow({ phase }: { phase: Phase }) {
+  const status =
+    phase === "signing" ? "Simulating signature…" : "Simulating on-chain confirmation…";
+  return (
+    <div
+      className="mt-4 rounded-2xl border border-line bg-ink px-4 py-3"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-center gap-3 font-mono text-xs">
+        <span className="rounded-full border border-line px-2.5 py-1.5 text-paper">PDATA</span>
+        <span className="demo-track" aria-hidden="true">
+          <span className="demo-packet" />
+        </span>
+        <span className="rounded-full border border-gold/50 px-2.5 py-1.5 text-gold">umeta</span>
+      </div>
+      <p className="mt-2 text-center text-xs text-mute">{status} · local preview only</p>
+    </div>
   );
 }
 
