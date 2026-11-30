@@ -14,12 +14,6 @@ export const PROPOSAL_ID = 1842;
 export const WINDOW_CLOSE_ISO = "2026-12-18T18:00:00.000Z";
 export const WINDOW_CLOSE_LABEL = "Dec 18, 2026 · 18:00 UTC";
 
-export const ELIGIBLE_BASE = 12_480_000_000_000n;
-export const SEED_MIGRATED_BASE = 4_216_440_550_000n;
-export const DEMO_FIX_BASE = 25_000_000_000n;
-
-export const DEMO_WALLET = "7wFixaP4nData9kQm4nR7sT2uVwXyZaBcDeFg";
-
 export const SOLANA_CLUSTER = import.meta.env.NEXT_PUBLIC_CLUSTER?.trim() || "devnet";
 
 if (SOLANA_CLUSTER !== "devnet") {

@@ -186,22 +186,6 @@ async function assertPoolConfiguration(connection: Connection) {
   }
 }
 
-export const DEMO_TRANSFER_LAMPORTS = 1_000_000n;
-
-export async function sendDemoProof(input: {
-  connection: Connection;
-  payer: PublicKey;
-  signTransaction: (tx: Transaction) => Promise<Transaction>;
-}): Promise<TransactionSignature> {
-  if (SOLANA_CLUSTER !== "devnet") throw new Error("Demo transactions are Devnet-only.");
-  const instruction = SystemProgram.transfer({
-    fromPubkey: input.payer,
-    toPubkey: input.payer,
-    lamports: Number(DEMO_TRANSFER_LAMPORTS),
-  });
-  return send(input.connection, input.payer, [instruction], input.signTransaction);
-}
-
 export async function sendSwap(input: {
   connection: Connection;
   payer: PublicKey;
