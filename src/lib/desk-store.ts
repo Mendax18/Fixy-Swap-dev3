@@ -1,12 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  DEMO_FIX_BASE,
-  DEMO_WALLET,
-  quote,
-  SEED_MIGRATED_BASE,
-  shortAddress,
-} from "@/lib/migration";
+import { DEMO_FIX_BASE, DEMO_WALLET, SEED_MIGRATED_BASE, shortAddress } from "@/lib/migration";
 
 export type Receipt = {
   id: string;
@@ -19,13 +13,12 @@ export type Receipt = {
 };
 
 function seeded(id: string, at: string, who: string, deposit: bigint, sig: string): Receipt {
-  const q = quote(deposit);
   return {
     id,
     at,
     who,
     depositBase: deposit.toString(),
-    receiveBase: q.net.toString(),
+    receiveBase: (deposit / 150n).toString(),
     sig,
     you: false,
   };

@@ -66,8 +66,16 @@
 
   .stage {
     background:
-      radial-gradient(58% 42% at 50% 30%, color-mix(in srgb, var(--color-gold) 24%, transparent), transparent 70%),
-      radial-gradient(80% 26% at 50% 108%, color-mix(in srgb, var(--color-gold) 34%, transparent), transparent 72%),
+      radial-gradient(
+        58% 42% at 50% 30%,
+        color-mix(in srgb, var(--color-gold) 24%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        80% 26% at 50% 108%,
+        color-mix(in srgb, var(--color-gold) 34%, transparent),
+        transparent 72%
+      ),
       var(--color-ink);
   }
 
@@ -106,6 +114,27 @@
     right: 6%;
     width: min(44vw, 13rem);
     animation: float-b 7.1s ease-in-out infinite;
+  }
+
+  .demo-track {
+    position: relative;
+    width: min(18vw, 4rem);
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--color-line);
+  }
+
+  .demo-packet {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-gold);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--color-gold) 70%, transparent);
+    transform: translateY(-50%);
+    animation: demo-travel 0.9s ease-in-out infinite alternate;
   }
 
   .plinth {
@@ -149,8 +178,15 @@
   .animate-spin,
   .coin-a,
   .coin-b,
-  .orbit-ring {
+  .orbit-ring,
+  .demo-packet {
     animation: none;
+  }
+}
+
+@keyframes demo-travel {
+  to {
+    left: calc(100% - 0.5rem);
   }
 }
 
