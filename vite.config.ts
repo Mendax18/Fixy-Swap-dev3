@@ -149,12 +149,7 @@ export default defineConfig(({ command, isPreview }) => ({
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   server: {
     host: "0.0.0.0",
-    allowedHosts: [
-      "sb-7b0elkro96n7.vercel.run",
-      "sb-6idce936qxhv.vercel.run",
-      "sb-gnwr01ghihqp.vercel.run",
-      "sb-5j1vut3f4o37.vercel.run",
-    ],
+    allowedHosts: [".vercel.run"],
     port: 8080,
     strictPort: true,
   },
