@@ -1,10 +1,8 @@
 import { o as __toESM } from "../../_runtime.mjs";
 import { n as require_react } from "../@radix-ui/react-compose-refs+[...].mjs";
-import { d as init_index_esm, i as PublicKey, l as VersionedTransaction, n as Connection, o as Transaction } from "../@coral-xyz/anchor.mjs";
-import { A as WalletNotConnectedError, C as WalletAccountError, D as WalletDisconnectionError, E as WalletDisconnectedError, F as WalletSignMessageError, I as WalletSignTransactionError, M as WalletPublicKeyError, N as WalletSendTransactionError, O as WalletError, P as WalletSignInError, T as WalletConnectionError, a as createDefaultWalletNotFoundHandler, b as WalletReadyState, c as SOLANA_MAINNET_CHAIN, d as StandardDisconnect, f as StandardConnect, g as SolanaSignAndSendTransaction, h as SolanaSignIn, i as createDefaultAuthorizationResultCache, j as WalletNotReadyError, l as SOLANA_TESTNET_CHAIN, m as SolanaSignMessage, n as SolanaMobileWalletAdapterWalletName, o as SOLANA_DEVNET_CHAIN, p as SolanaSignTransaction, r as createDefaultAddressSelector, s as SOLANA_LOCALNET_CHAIN, t as SolanaMobileWalletAdapter, u as StandardEvents, v as isVersionedTransaction, w as WalletConfigError, y as BaseWalletAdapter } from "../@solana-mobile/wallet-adapter-mobile+[...].mjs";
+import { A as WalletNotConnectedError, C as WalletAccountError, D as WalletDisconnectionError, E as WalletDisconnectedError, F as WalletSignMessageError, I as WalletSignTransactionError, L as Connection, M as WalletPublicKeyError, N as WalletSendTransactionError, O as WalletError, P as WalletSignInError, T as WalletConnectionError, U as VersionedTransaction, V as Transaction, a as createDefaultWalletNotFoundHandler, b as WalletReadyState, c as SOLANA_MAINNET_CHAIN, d as StandardDisconnect, f as StandardConnect, g as SolanaSignAndSendTransaction, h as SolanaSignIn, i as createDefaultAuthorizationResultCache, j as WalletNotReadyError, l as SOLANA_TESTNET_CHAIN, m as SolanaSignMessage, n as SolanaMobileWalletAdapterWalletName, o as SOLANA_DEVNET_CHAIN, p as SolanaSignTransaction, r as createDefaultAddressSelector, s as SOLANA_LOCALNET_CHAIN, t as SolanaMobileWalletAdapter, u as StandardEvents, v as isVersionedTransaction, w as WalletConfigError, y as BaseWalletAdapter, z as PublicKey } from "../@solana-mobile/wallet-adapter-mobile.mjs";
 import { t as isWalletAdapterCompatibleStandardWallet } from "../solana__wallet-adapter-base.mjs";
 //#region node_modules/@solana/wallet-adapter-react/lib/esm/useConnection.js
-init_index_esm();
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var ConnectionContext = (0, import_react.createContext)({});
 function useConnection() {
@@ -409,7 +407,6 @@ function base(ALPHABET) {
 var esm_default = base("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz");
 //#endregion
 //#region node_modules/@solana/wallet-standard-wallet-adapter-base/lib/esm/adapter.js
-init_index_esm();
 var __classPrivateFieldGet = function(receiver, state, kind, f) {
 	if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
 	if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");

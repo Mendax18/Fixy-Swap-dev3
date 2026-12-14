@@ -1,7 +1,6 @@
 import { i as __require, o as __toESM, r as __exportAll, t as __commonJSMin } from "../../_runtime.mjs";
-import { d as init_index_esm, i as PublicKey, l as VersionedTransaction, o as Transaction } from "../@coral-xyz/anchor.mjs";
-//#region node_modules/@solflare-wallet/sdk/node_modules/eventemitter3/index.js
-var require_eventemitter3 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+import { U as VersionedTransaction, V as Transaction, z as PublicKey } from "../@solana-mobile/wallet-adapter-mobile.mjs";
+var eventemitter3_default = (/* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	var has = Object.prototype.hasOwnProperty;
 	var prefix = "~";
 	/**
@@ -234,11 +233,7 @@ var require_eventemitter3 = /* @__PURE__ */ __commonJSMin(((exports, module) => 
 	EventEmitter.prefixed = prefix;
 	EventEmitter.EventEmitter = EventEmitter;
 	if ("undefined" !== typeof module) module.exports = EventEmitter;
-}));
-//#endregion
-//#region node_modules/@solflare-wallet/sdk/node_modules/eventemitter3/index.mjs
-init_index_esm();
-var eventemitter3_default = (/* @__PURE__ */ __toESM(require_eventemitter3(), 1)).default;
+})))(), 1)).default;
 //#endregion
 //#region node_modules/@solflare-wallet/sdk/lib/esm/adapters/base.js
 var __extends$4 = (function() {
@@ -1400,7 +1395,6 @@ import_dist.default.stringify;
 import_dist.default.parse;
 //#endregion
 //#region node_modules/@solflare-wallet/sdk/lib/esm/adapters/iframe.js
-init_index_esm();
 var __extends$1 = (function() {
 	var extendStatics = function(d, b) {
 		extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d, b) {
@@ -1753,7 +1747,6 @@ function isLegacyTransactionInstance(transaction) {
 //#endregion
 //#region node_modules/@solflare-wallet/sdk/lib/esm/index.js
 var esm_exports = /* @__PURE__ */ __exportAll({ default: () => Solflare });
-init_index_esm();
 var __extends = (function() {
 	var extendStatics = function(d, b) {
 		extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d, b) {

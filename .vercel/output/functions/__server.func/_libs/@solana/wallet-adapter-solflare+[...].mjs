@@ -1,8 +1,6 @@
 import { r as __exportAll } from "../../_runtime.mjs";
-import { d as init_index_esm, i as PublicKey } from "../@coral-xyz/anchor.mjs";
-import { A as WalletNotConnectedError, D as WalletDisconnectionError, E as WalletDisconnectedError, F as WalletSignMessageError, I as WalletSignTransactionError, M as WalletPublicKeyError, N as WalletSendTransactionError, O as WalletError, S as scopePollingDetectionStrategy, T as WalletConnectionError, _ as BaseMessageSignerWalletAdapter, b as WalletReadyState, j as WalletNotReadyError, k as WalletLoadError, v as isVersionedTransaction, w as WalletConfigError, x as isIosAndRedirectable } from "../@solana-mobile/wallet-adapter-mobile+[...].mjs";
+import { A as WalletNotConnectedError, D as WalletDisconnectionError, E as WalletDisconnectedError, F as WalletSignMessageError, I as WalletSignTransactionError, M as WalletPublicKeyError, N as WalletSendTransactionError, O as WalletError, S as scopePollingDetectionStrategy, T as WalletConnectionError, _ as BaseMessageSignerWalletAdapter, b as WalletReadyState, j as WalletNotReadyError, k as WalletLoadError, v as isVersionedTransaction, w as WalletConfigError, x as isIosAndRedirectable, z as PublicKey } from "../@solana-mobile/wallet-adapter-mobile.mjs";
 //#region node_modules/@solana/wallet-adapter-solflare/lib/esm/adapter.js
-init_index_esm();
 var SolflareWalletName = "Solflare";
 var SolflareWalletAdapter = class extends BaseMessageSignerWalletAdapter {
 	constructor(config = {}) {

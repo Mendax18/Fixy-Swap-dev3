@@ -2,18 +2,17 @@ import { o as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { a as LoaderCircle, c as Check, i as Lock, l as ArrowUpDown, n as Wallet, o as Droplets, s as Copy, t as X, u as ArrowLeftRight } from "../_libs/lucide-react.mjs";
-import { a as SystemProgram, d as init_index_esm, i as PublicKey, o as Transaction, r as LAMPORTS_PER_SOL, s as TransactionInstruction } from "../_libs/@coral-xyz/anchor.mjs";
+import { B as SystemProgram, H as TransactionInstruction, R as LAMPORTS_PER_SOL, V as Transaction, z as PublicKey } from "../_libs/@solana-mobile/wallet-adapter-mobile.mjs";
 import { i as useConnection, n as useWallet } from "../_libs/@solana/wallet-adapter-react+[...].mjs";
-import { _ as shortAddress, a as NEXT, c as SOLANA_CLUSTER, d as bpsOf, f as formatBase, g as quote, h as parseAmount, i as LEGACY, l as WINDOW_CLOSE_ISO, m as formatWhen, n as ADDRESSES, o as PROPOSAL_ID, p as formatBaseRaw, r as FEE_BPS, s as RATIO_LINES, u as WINDOW_CLOSE_LABEL } from "./router-CqE3E4dU.mjs";
+import { _ as shortAddress, a as NEXT, c as SOLANA_CLUSTER, d as bpsOf, f as formatBase, g as quote, h as parseAmount, i as LEGACY, l as WINDOW_CLOSE_ISO, m as formatWhen, n as ADDRESSES, o as PROPOSAL_ID, p as formatBaseRaw, r as FEE_BPS, s as RATIO_LINES, u as WINDOW_CLOSE_LABEL } from "./router-0lo4nFnT.mjs";
 import { a as DialogOverlay, i as DialogDescription, n as DialogClose, o as DialogPortal, r as DialogContent, s as DialogTitle, t as Dialog } from "../_libs/@radix-ui/react-dialog+[...].mjs";
 import { t as clsx } from "../_libs/clsx.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
 import { Buffer } from "buffer";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-COGTfa8c.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-glsDO9R6.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-init_index_esm();
 function cn(...inputs) {
 	return twMerge(clsx(inputs));
 }
@@ -64,122 +63,8 @@ var NEW_MINT = new PublicKey(ADDRESSES.nextMint);
 var TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 var TOKEN_2022 = new PublicKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
 var ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
-var SWAP_IDL = {
-	version: "0.1.0",
-	name: "pdata_bridge",
-	instructions: [{
-		name: "swap",
-		accounts: [
-			{
-				name: "pool",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "vaultAuthority",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "oldMint",
-				isMut: true,
-				isSigner: false
-			},
-			{
-				name: "newMint",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "userOldAta",
-				isMut: true,
-				isSigner: false
-			},
-			{
-				name: "userNewAta",
-				isMut: true,
-				isSigner: false
-			},
-			{
-				name: "vault",
-				isMut: true,
-				isSigner: false
-			},
-			{
-				name: "user",
-				isMut: true,
-				isSigner: true
-			},
-			{
-				name: "tokenProgram",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "oldTokenProgram",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "associatedTokenProgram",
-				isMut: false,
-				isSigner: false
-			},
-			{
-				name: "systemProgram",
-				isMut: false,
-				isSigner: false
-			}
-		],
-		args: [{
-			name: "amountIn",
-			type: "u64"
-		}]
-	}],
-	accounts: [{
-		name: "Pool",
-		type: {
-			kind: "struct",
-			fields: [
-				{
-					name: "creator",
-					type: "publicKey"
-				},
-				{
-					name: "oldMint",
-					type: "publicKey"
-				},
-				{
-					name: "newMint",
-					type: "publicKey"
-				},
-				{
-					name: "numerator",
-					type: "u64"
-				},
-				{
-					name: "denominator",
-					type: "u64"
-				},
-				{
-					name: "vaultBump",
-					type: "u8"
-				},
-				{
-					name: "bump",
-					type: "u8"
-				}
-			]
-		}
-	}]
-};
 async function loadAnchorCoders() {
-	const { BorshAccountsCoder, BorshInstructionCoder, BN } = await import("../_libs/@coral-xyz/anchor.mjs").then((n) => n.t);
-	return {
-		swapCoder: new BorshInstructionCoder(SWAP_IDL),
-		poolCoder: new BorshAccountsCoder(SWAP_IDL),
-		BN
-	};
+	throw new Error("Anchor coders are only loaded in the browser.");
 }
 var anchorCodersPromise = null;
 function getAnchorCoders() {

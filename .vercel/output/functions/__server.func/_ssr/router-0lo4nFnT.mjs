@@ -4,12 +4,11 @@ import { _ as createFileRoute, d as Scripts, f as HeadContent, g as lazyRouteCom
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { r as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-import { d as init_index_esm, u as clusterApiUrl } from "../_libs/@coral-xyz/anchor.mjs";
+import { W as clusterApiUrl } from "../_libs/@solana-mobile/wallet-adapter-mobile.mjs";
 import { r as ConnectionProvider, t as WalletProvider } from "../_libs/@solana/wallet-adapter-react+[...].mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-CqE3E4dU.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-0lo4nFnT.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-init_index_esm();
 var __defProp = Object.defineProperty;
 var __exportAll = (all, no_symbols) => {
 	let target = {};
@@ -539,7 +538,7 @@ var Route$1 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-COGTfa8c.mjs");
+var $$splitComponentImporter = () => import("./routes-glsDO9R6.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",
