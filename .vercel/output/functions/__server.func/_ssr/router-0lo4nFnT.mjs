@@ -1,13 +1,24 @@
-import { i as __toESM, n as __exportAll } from "../_runtime.mjs";
+import { o as __toESM } from "../_runtime.mjs";
 import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { _ as createFileRoute, d as Scripts, f as HeadContent, g as lazyRouteComponent, h as Outlet, m as createRouter, v as createRootRoute, y as useRouter } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { r as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/router-D6hy1x7r.js
-var router_D6hy1x7r_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
+import { W as clusterApiUrl } from "../_libs/@solana-mobile/wallet-adapter-mobile.mjs";
+import { r as ConnectionProvider, t as WalletProvider } from "../_libs/@solana/wallet-adapter-react+[...].mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/router-0lo4nFnT.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
+var __defProp = Object.defineProperty;
+var __exportAll = (all, no_symbols) => {
+	let target = {};
+	for (var name in all) __defProp(target, name, {
+		get: all[name],
+		enumerable: true
+	});
+	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return target;
+};
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
 function errorMessage(error) {
 	if (error instanceof Error && error.message) return error.message;
@@ -333,7 +344,137 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-BprNcBTt.css";
+var SCALE = 1000000n;
+/** Pool on devnet: rate_num / rate_den. The passing test paid 1 umeta per 1 PDATA. */
+var RATIO_NUM = 1n;
+var RATIO_DEN = 1n;
+var FEE_BPS = 0n;
+var PROPOSAL_ID = 1842;
+var WINDOW_CLOSE_ISO = "2026-12-18T18:00:00.000Z";
+var WINDOW_CLOSE_LABEL = "Dec 18, 2026 · 18:00 UTC";
+var SOLANA_CLUSTER = "devnet";
+var ADDRESSES = {
+	program: "4DBeGjnDmfzKQR71fym4sidxAmRFtx9W4t318ZKALP3d",
+	legacyMint: "ELArgtmeiKHkdYLWqqnkhMaodW2vP4GiCSGGv9yxmxuS",
+	nextMint: "4LNqLyCgrCMxNzbiP7WkTLhocf6pdAQ8e82VbrMVU6Ea",
+	feeVault: "6HfmV7qSzCBpjf5ESE5kKKLS43pyyrCUUmk5no2goiNd"
+};
+var LEGACY = {
+	symbol: "PDATA",
+	name: "PDATA",
+	standard: "Token-2022"
+};
+var NEXT = {
+	symbol: "umeta",
+	name: "umeta",
+	standard: "SPL Token"
+};
+function quote(deposit) {
+	const gross = deposit * RATIO_NUM / RATIO_DEN;
+	const fee = gross * FEE_BPS / 10000n;
+	return {
+		deposit,
+		gross,
+		fee,
+		net: gross - fee,
+		haircut: deposit - gross
+	};
+}
+function parseAmount(input) {
+	const raw = input.trim();
+	if (raw === "" || raw === ".") return null;
+	if (!/^\d*\.?\d*$/.test(raw)) return null;
+	const [w = "", f = ""] = (raw.endsWith(".") ? raw.slice(0, -1) : raw).split(".");
+	if (f.length > 6) return null;
+	if ((w === "" ? "0" : w).length > 12) return null;
+	const whole = w === "" ? "0" : w;
+	try {
+		const frac = (f + "000000").slice(0, 6);
+		return BigInt(whole) * SCALE + BigInt(frac);
+	} catch {
+		return null;
+	}
+}
+function formatBase(base, minFrac = 2, maxFrac = 6) {
+	const neg = base < 0n;
+	const v = neg ? -base : base;
+	const whole = v / SCALE;
+	const sliced = (v % SCALE).toString().padStart(6, "0").slice(0, maxFrac);
+	const trimmed = sliced.replace(/0+$/, "");
+	const shown = trimmed.length >= minFrac ? trimmed : sliced.slice(0, Math.max(minFrac, trimmed.length));
+	const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+	const body = shown.length > 0 ? `${grouped}.${shown}` : grouped;
+	return neg ? `−${body}` : body;
+}
+/** Input-field form: no grouping, trailing zeros stripped. */
+function formatBaseRaw(base) {
+	const whole = base / SCALE;
+	const frac = (base % SCALE).toString().padStart(6, "0").replace(/0+$/, "");
+	return frac ? `${whole.toString()}.${frac}` : whole.toString();
+}
+function formatWhen(iso) {
+	const d = new Date(iso);
+	return `${d.toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC"
+	})} · ${d.toLocaleTimeString("en-US", {
+		hour: "2-digit",
+		minute: "2-digit",
+		hour12: false,
+		timeZone: "UTC"
+	})} UTC`;
+}
+function shortAddress(addr) {
+	if (addr.length <= 10) return addr;
+	return `${addr.slice(0, 4)}…${addr.slice(-4)}`;
+}
+function bpsOf(part, whole) {
+	if (whole <= 0n) return 0;
+	const bps = part * 10000n / whole;
+	return Number(bps) / 100;
+}
+var RATIO_LINES = [
+	{
+		label: "Pool rate",
+		value: "1 / 1",
+		sign: ""
+	},
+	{
+		label: "Fee",
+		value: "0",
+		sign: ""
+	},
+	{
+		label: "You receive",
+		value: "1 umeta",
+		sign: "="
+	}
+];
+var endpoint = clusterApiUrl(SOLANA_CLUSTER);
+function SolanaProvider({ children }) {
+	const [wallets, setWallets] = (0, import_react.useState)([]);
+	(0, import_react.useEffect)(() => {
+		let gone = false;
+		Promise.all([import("../_libs/solana__wallet-adapter-phantom.mjs").then((n) => n.t), import("../_libs/@solana/wallet-adapter-solflare+[...].mjs").then((n) => n.t)]).then(([phantom, solflare]) => {
+			if (gone) return;
+			setWallets([new phantom.PhantomWalletAdapter(), new solflare.SolflareWalletAdapter()]);
+		});
+		return () => {
+			gone = true;
+		};
+	}, []);
+	const stableEndpoint = (0, import_react.useMemo)(() => endpoint, []);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConnectionProvider, {
+		endpoint: stableEndpoint,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WalletProvider, {
+			wallets,
+			autoConnect: true,
+			children
+		})
+	});
+}
+var styles_default = "/assets/styles-DbeA4iez.css";
 var APP_NAME = "FixySwap";
 var Route$1 = createRootRoute({
 	head: () => ({
@@ -350,7 +491,7 @@ var Route$1 = createRootRoute({
 			},
 			{
 				name: "theme-color",
-				content: "#090a0c"
+				content: "#070605"
 			}
 		],
 		links: [
@@ -392,18 +533,19 @@ var Route$1 = createRootRoute({
 		suppressHydrationWarning: true,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("head", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadContent, {}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("body", { children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PreviewHostBridge, {}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuthProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}) }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuthProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SolanaProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}) }) }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scripts, {})
 		] })]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-CbY0m0-F.mjs");
+var $$splitComponentImporter = () => import("./routes-glsDO9R6.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",
 	getParentRoute: () => Route$1
 }) };
 var routeTree = Route$1._addFileChildren(rootRouteChildren)._addFileTypes();
+var router_exports = /* @__PURE__ */ __exportAll({ getRouter: () => getRouter });
 function getRouter() {
 	return createRouter({
 		routeTree,
@@ -412,4 +554,4 @@ function getRouter() {
 	});
 }
 //#endregion
-export { getRouter, router_D6hy1x7r_exports as t };
+export { shortAddress as _, NEXT as a, SOLANA_CLUSTER as c, bpsOf as d, formatBase as f, quote as g, parseAmount as h, LEGACY as i, WINDOW_CLOSE_ISO as l, formatWhen as m, ADDRESSES as n, PROPOSAL_ID as o, formatBaseRaw as p, FEE_BPS as r, RATIO_LINES as s, router_exports as t, WINDOW_CLOSE_LABEL as u };

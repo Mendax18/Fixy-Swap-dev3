@@ -63,6 +63,9 @@ const SWAP_IDL: Idl = {
 };
 
 async function loadAnchorCoders() {
+  if (import.meta.env.SSR) {
+    throw new Error("Anchor coders are only loaded in the browser.");
+  }
   const { BorshAccountsCoder, BorshInstructionCoder, BN } = await import("@coral-xyz/anchor");
   return {
     swapCoder: new BorshInstructionCoder(SWAP_IDL),
