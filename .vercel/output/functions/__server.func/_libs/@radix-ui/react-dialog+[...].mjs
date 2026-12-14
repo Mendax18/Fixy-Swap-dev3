@@ -1,8 +1,8 @@
 import { o as __toESM, t as __commonJSMin } from "../../_runtime.mjs";
 import { n as require_react, t as useComposedRefs } from "./react-compose-refs+[...].mjs";
 import { n as require_jsx_runtime, t as createContextScope } from "../radix-ui__react-context+react.mjs";
+import { a as init_modules, i as __spreadArray, n as __assign, r as __rest } from "../@coral-xyz/anchor.mjs";
 import { t as composeEventHandlers } from "../radix-ui__primitive.mjs";
-import { __assign, __rest, __spreadArray } from "tslib";
 //#region node_modules/@radix-ui/react-use-layout-effect/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var useLayoutEffect2 = globalThis?.document ? import_react.useLayoutEffect : () => {};
@@ -1216,6 +1216,7 @@ function createFocusGuard() {
 __name$1(createFocusGuard, "createFocusGuard");
 //#endregion
 //#region node_modules/react-remove-scroll-bar/dist/es2015/constants.js
+init_modules();
 var zeroRightClassName = "right-scroll-bar-position";
 var fullWidthClassName = "width-before-scroll-bar";
 var noScrollbarsClassName = "with-scroll-bars-hidden";
@@ -1405,6 +1406,7 @@ function createSidecarMedium(options) {
 }
 //#endregion
 //#region node_modules/use-sidecar/dist/es2015/exports.js
+init_modules();
 var SideCar = function(_a) {
 	var sideCar = _a.sideCar, rest = __rest(_a, ["sideCar"]);
 	if (!sideCar) throw new Error("Sidecar: please provide `sideCar` property to import the right car");
@@ -1422,6 +1424,7 @@ function exportSidecar(medium, exported) {
 var effectCar = createSidecarMedium();
 //#endregion
 //#region node_modules/react-remove-scroll/dist/es2015/UI.js
+init_modules();
 var nothing = function() {};
 /**
 * Removes scrollbar from the page and contain the scroll within the Lock
@@ -1729,6 +1732,7 @@ var handleScroll = function(axis, endTarget, event, sourceDelta, noOverscroll) {
 };
 //#endregion
 //#region node_modules/react-remove-scroll/dist/es2015/SideEffect.js
+init_modules();
 var getTouchXY = function(event) {
 	return "changedTouches" in event ? [event.changedTouches[0].clientX, event.changedTouches[0].clientY] : [0, 0];
 };
@@ -1887,6 +1891,7 @@ function getOutermostShadowParent(node) {
 var sidecar_default = exportSidecar(effectCar, RemoveScrollSideCar);
 //#endregion
 //#region node_modules/react-remove-scroll/dist/es2015/Combination.js
+init_modules();
 var ReactRemoveScroll = import_react.forwardRef(function(props, ref) {
 	return import_react.createElement(RemoveScroll, __assign({}, props, {
 		ref,

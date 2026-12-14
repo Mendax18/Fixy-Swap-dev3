@@ -6,7 +6,6 @@
   "dependencies": {
     "bufferutil": "4.2.0",
     "node-gyp-build": "4.8.4",
-    "tslib": "2.9.1",
     "utf-8-validate": "6.1.0"
   }
 }
